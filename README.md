@@ -1,8 +1,8 @@
 # TVA · 人生星轨 后端服务（tva-server）
 
-对应文档：《TVA-人生星轨-PRD-V2.0》（V2.2 内容）、《TVA-技术设计文档-V1.0》。
+对应文档：《TVA-人生星轨-PRD-V2.7》、《TVA-技术设计文档-V1.7》。
 
-**本期范围**：环境搭建 + 三张表 DDL + 实体类/Mapper + 登录鉴权模块（注册 / 邮箱验证码 / 登录 / 刷新 / 登出 / 当前用户）+ 事件与时间节点模块（事件 CRUD、节点 CRUD）。
+**本期范围**：环境搭建 + 三张表 DDL + 实体类/Mapper + 登录鉴权模块（注册 / 邮箱验证码 / 登录 / 刷新 / 登出 / 当前用户）+ 事件与时间节点模块（事件 CRUD、节点 CRUD）+ F3 星轨长卷聚合查询（`GET /api/timeline`）。
 
 ## 技术栈
 
@@ -19,6 +19,8 @@ Java 17 · Spring Boot 3.2.5 · MyBatis-Plus 3.5.6 · MySQL 8 · Redis · JWT（
 - [x] **F1 用户系统后端（P0）**：邮箱验证码、注册、登录、双 Token 刷新、登出、当前用户信息。
 - [x] **基础安全能力**：BCrypt 密码哈希、接口鉴权、资源归属校验基础、Redis 黑名单与 Refresh Token 吊销。
 - [x] **F2 私人时间线后端（P0）**：事件创建（内嵌节点列表、同事务批量写入）、分页列表、详情、修改、逻辑删除（级联节点）；节点添加、有序查询、修改、删除；全链路资源归属校验。
+- [x] **F3 星轨长卷聚合查询（P0，2026-11-30）**：新增 `GET /api/timeline`，一次返回固定四主线、事件与节点明细、全局时间范围与统计；查询按“事件一次 + 节点分片”执行，内存组装，避免前端逐事件 N+1。
+- [x] **F3 `TimelineServiceImpl` 可读性重构（2026-11-30）**：拆分为查询事件、分片查询节点并按 `eventId` 分组、纯内存组装三段；接口契约与行为保持不变，定向 7 个测试、全量 122 个测试通过。
 - [x] **单元测试（2026-11-24）**：登录模块业务分支、JWT、全局异常处理、接口参数校验、Redis key 契约，共 5 个测试类 55 个用例。
 
 ### 功能优先级与进度
@@ -27,7 +29,7 @@ Java 17 · Spring Boot 3.2.5 · MyBatis-Plus 3.5.6 · MySQL 8 · Redis · JWT（
 |---|---|---|---|
 | F1 用户系统 | P0 | **后端已完成** | 邮箱验证码注册、登录、刷新、登出、当前用户接口已完成 |
 | F2 私人时间线 | P0 | **后端已完成** | 事件与节点 CRUD、事务及归属校验已完成；同刻唯一（10001）、最后节点删除保护（10003）等业务约束待启用 |
-| F3 星轨长卷视图 | P0（本期范围） | **未开始** | 四主线渲染、规则曲线、横拖缩放、节点悬停与点击等前端能力待实现 |
+| F3 星轨长卷视图 | P0（本期范围） | **后端已完成** | `GET /api/timeline` 聚合查询已完成；前端四主线连续时间线、横拖缩放、节点悬停与点击等能力待实现 |
 | F4 AI 拟合曲线 | P1 | **未开始** | 规则曲线兜底可随 F3 先行；AI 接口、结构化输出、超时降级待实现 |
 | F5 人生历程视频生成 | P1 | **未开始** | 本期不做，后续确定播放、录制或后端合成方案 |
 | F6 互鉴浏览 | P1 | **未开始** | 本期不做，待补充入场门槛、可见性、内容审核及浏览接口 |
@@ -46,7 +48,7 @@ Java 17 · Spring Boot 3.2.5 · MyBatis-Plus 3.5.6 · MySQL 8 · Redis · JWT（
 
 #### M2 · 完成星轨长卷基础体验（P0 + 规则曲线兜底）
 
-- [ ] 提供前端所需的完整时间线数据查询能力，避免大量逐事件请求。
+- [x] 提供前端所需的完整时间线数据查询能力：`GET /api/timeline` 已实现，返回固定四主线、事件/节点明细、时间范围与统计，避免大量逐事件请求。
 - [ ] 前端接入真实事件与节点数据，实现四主线、光点、规则曲线与时间刻度。
 - [ ] 实现横向拖动、缩放、节点详情、主线筛选，以及空状态、加载失败和 WebGL 降级。
 - [ ] 明确出生日期来源、主线连接规则与“交汇星球”的数据判定规则。
@@ -76,8 +78,12 @@ mvn test        # JDK 17
 | `com.tva.startrail.common.GlobalExceptionHandlerTest` | 8 | BizException 透传、参数绑定、缺参、唯一索引冲突、404、500 兜底 |
 | `com.tva.startrail.controller.AuthControllerTest` | 10 | MockMvc 接口参数校验（缺字段 / 邮箱格式 / 验证码 6 位）与各端点正常路径 |
 | `com.tva.startrail.util.RedisKeysTest` | 5 | 五类 Redis key 拼接契约 |
+| `com.tva.startrail.service.impl.TimelineServiceImplTest` | 5 | 空数据四主线、分桶/排序/首尾时间、无节点事件跳过、同刻 ID 排序、500 条分片、用户隔离 |
+| `com.tva.startrail.controller.TimelineControllerTest` | 2 | `GET /api/timeline` 正常响应、四主线、ID 字符串、计数 number、时间格式、401 透出 |
 
-共计 55 个用例（2026-11-24 全量通过）。未覆盖：`AuthInterceptor` 黑名单命中 / Redis 降级分支、事件/节点模块（待补充）。
+上表列出 2026-11-24 的 55 个用例与 2026-11-30 新增的 F3 7 个用例；当前仓库全量 122 个用例通过（2026-11-30）。未覆盖：`AuthInterceptor` 黑名单命中 / Redis 降级分支、真实 MySQL/Redis 联调。
+
+> 项目编译目标为 JDK 17。本机若用 JDK 25 运行全量测试，Mockito 依赖的 Byte Buddy 需加 `-Dnet.bytebuddy.experimental=true`；该参数不影响编译目标。
 
 ## 快速开始
 
@@ -128,6 +134,14 @@ mvn spring-boot:run
 | PUT  | /api/nodes/{id} | 修改节点（字段均选填） | 是 |
 | DELETE | /api/nodes/{id} | 删除节点 | 是 |
 
+## 已实现接口（/api/timeline）
+
+| 方法 | 路径 | 说明 | 鉴权 |
+|---|---|---|---|
+| GET | /api/timeline | F3 星轨长卷聚合查询：固定四主线（10/20/30/40）、事件与节点明细、整体时间范围、事件/节点统计 | 是 |
+
+`/api/timeline` 不接收 `userId`，由登录态决定数据范围；事件按 `startTime, id` 排序，节点按 `happenTime, id` 排序；无节点事件不参与长卷渲染；64 位 ID 以字符串返回，计数保持 number。
+
 归属链：节点 → 所属事件 → 当前用户，越权访问一律 404（不暴露他人资源存在性）。
 
 鉴权方式：请求头 `Authorization: Bearer <accessToken>`；Access 30 分钟 / Refresh 7 天；
@@ -139,12 +153,12 @@ mvn spring-boot:run
 src/main/java/com/tva/startrail
 ├── common/      Result、BizException、全局异常处理、UserContext
 ├── config/      MyBatis-Plus（分页+字段填充）、AuthInterceptor、WebConfig、Async、Knife4j
-├── controller/  AuthController、EventController、NodeController
-├── service/     AuthService、UserService、MailService、EventService、NodeService（+ impl）
+├── controller/  AuthController、EventController、NodeController、TimelineController
+├── service/     AuthService、UserService、MailService、EventService、NodeService、TimelineService（+ impl）
 ├── mapper/      UserMapper、EventsInfoMapper、TimelineNodeMapper
 ├── entity/      BaseEntity、User、EventsInfo、TimelineNode
 ├── dto/         RegisterDTO、EmailCodeDTO、LoginDTO、RefreshDTO、EventCreateDTO（内嵌 NodeItemDTO 列表）、EventQueryDTO、EventUpdateDTO、NodeCreateDTO、NodeUpdateDTO
-├── vo/          UserVO、LoginVO、RefreshVO、EventDetailVO、EventListItemVO、NodeVO、NodeAggVO、PageVO
+├── vo/          UserVO、LoginVO、RefreshVO、EventDetailVO、EventListItemVO、NodeVO、NodeAggVO、PageVO、TimelineVO、TimelineTrackVO、TimelineEventVO
 └── util/        JwtUtil、RedisKeys
 ```
 
