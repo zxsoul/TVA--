@@ -22,6 +22,9 @@
         <mybatis-plus.version>3.5.6</mybatis-plus.version>
         <jjwt.version>0.12.3</jjwt.version>
         <knife4j.version>4.4.0</knife4j.version>
+        <!-- JDK 23+ 默认不再从 classpath 自动发现注解处理器，需显式声明；
+             1.18.32 尚不支持 JDK 25，统一升到 1.18.48（兼容 JDK 17/21/25） -->
+        <lombok.version>1.18.48</lombok.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -109,6 +112,13 @@
                 <configuration>
                     <useIncrementalCompilation>false</useIncrementalCompilation>
                     <encoding>UTF-8</encoding>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
                 </configuration>
             </plugin>
             <plugin>
