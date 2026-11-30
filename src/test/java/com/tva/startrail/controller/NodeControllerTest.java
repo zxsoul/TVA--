@@ -83,8 +83,10 @@ class NodeControllerTest {
                         .content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.id").value(5))
-                .andExpect(jsonPath("$.data.eventId").value(100))
+                .andExpect(jsonPath("$.data.id").isString())
+                .andExpect(jsonPath("$.data.id").value("5"))
+                .andExpect(jsonPath("$.data.eventId").isString())
+                .andExpect(jsonPath("$.data.eventId").value("100"))
                 .andExpect(jsonPath("$.data.content").value("转正"));
 
         verify(nodeService).add(eq(100L), argThat(d ->
@@ -159,6 +161,9 @@ class NodeControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].id").isString())
+                .andExpect(jsonPath("$.data[0].id").value("1"))
+                .andExpect(jsonPath("$.data[0].eventId").isString())
                 .andExpect(jsonPath("$.data[0].content").value("起点"))
                 .andExpect(jsonPath("$.data[1].content").value("终点"));
     }
@@ -187,7 +192,8 @@ class NodeControllerTest {
                         .content("{\"content\":\"新内容\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.id").value(5))
+                .andExpect(jsonPath("$.data.id").isString())
+                .andExpect(jsonPath("$.data.id").value("5"))
                 .andExpect(jsonPath("$.data.content").value("新内容"));
 
         verify(nodeService).update(eq(5L), argThat((NodeUpdateDTO d) ->

@@ -1,6 +1,8 @@
 package com.tva.startrail.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -9,12 +11,15 @@ import java.time.LocalDateTime;
 /**
  * 事件列表项（技术文档 §5.2⑧）
  * nodeCount / startTime / endTime 由节点聚合得出，不冗余存储
+ *
+ * 接口契约：id 为 64 位雪花号，必须以 JSON 字符串传输；nodeCount 为计数，保持 number。
  */
 @Data
 @Schema(description = "事件列表项")
 public class EventListItemVO {
 
-    @Schema(description = "事件 ID")
+    @Schema(type = "string", description = "事件 ID（64 位雪花号，字符串传输）", example = "2126287008167923714")
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
 
     @Schema(description = "事件名称")

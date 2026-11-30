@@ -89,10 +89,15 @@ class EventControllerTest {
                         .content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.id").value(100))
+                .andExpect(jsonPath("$.data.id").isString())
+                .andExpect(jsonPath("$.data.id").value("100"))
                 .andExpect(jsonPath("$.data.name").value("第一份工作"))
                 .andExpect(jsonPath("$.data.type").value(30))
                 .andExpect(jsonPath("$.data.nodes.length()").value(1))
+                .andExpect(jsonPath("$.data.nodes[0].id").isString())
+                .andExpect(jsonPath("$.data.nodes[0].id").value("1"))
+                .andExpect(jsonPath("$.data.nodes[0].eventId").isString())
+                .andExpect(jsonPath("$.data.nodes[0].eventId").value("100"))
                 .andExpect(jsonPath("$.data.nodes[0].content").value("拿到 offer"));
     }
 
@@ -317,6 +322,8 @@ class EventControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.records[0].id").isString())
+                .andExpect(jsonPath("$.data.records[0].id").value("100"))
                 .andExpect(jsonPath("$.data.records[0].name").value("事件A"))
                 .andExpect(jsonPath("$.data.records[0].nodeCount").value(3));
 
@@ -359,7 +366,8 @@ class EventControllerTest {
         mockMvc.perform(get("/api/events/100"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.id").value(100))
+                .andExpect(jsonPath("$.data.id").isString())
+                .andExpect(jsonPath("$.data.id").value("100"))
                 .andExpect(jsonPath("$.data.name").value("第一份工作"));
     }
 

@@ -76,6 +76,8 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.accessToken").value("access_token"))
                 .andExpect(jsonPath("$.data.refreshToken").value("refresh_token"))
+                .andExpect(jsonPath("$.data.user.id").isString())
+                .andExpect(jsonPath("$.data.user.id").value("1"))
                 .andExpect(jsonPath("$.data.user.username").value("tony2024"));
     }
 
